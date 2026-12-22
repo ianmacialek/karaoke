@@ -1,3 +1,11 @@
+// © Ian Macialek. All rights reserved.
+// Only answer requests coming from this site's own pages, so other sites can't use up your free limits.
+function fromOwnSite(request) {
+  const host = new URL(request.url).host;
+  const src = request.headers.get('Origin') || request.headers.get('Referer');
+  if (!src) return false;
+  try { return new URL(src).host === host; } catch (e) { return false; }
+}
 // Shared party room: phones add songs to an inbox; the big screen collects them.
 // Also keeps a rough daily count of storage saves so extras can pause before the free limit.
 const LIMIT = 1000;          // Cloudflare KV free plan: about 1,000 saves per day (resets 00:00 UTC)
@@ -11,6 +19,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const modeFor = (u) => (u >= STRICT_AT ? 'strict' : u >= SAVER_AT ? 'saver' : 'normal');
 
 export async function onRequest({ request, env, params }) {
+  if (!fromOwnSite(request)) return json({ error: 'not-allowed' }, 403);
   if (!env.KARAOKE) return json({ error: 'storage-not-linked' }, 503);
   const code = clean(params.code, 12).toUpperCase();
   if (!/^[A-Z0-9]{4,12}$/.test(code)) return json({ error: 'bad-room' }, 400);
@@ -53,7 +62,9 @@ export async function onRequest({ request, env, params }) {
   if (body.action === 'cheer') {
     if (mode !== 'normal') return json({ error: 'paused', mode }, 429);
     const add = Math.max(1, Math.min(50, parseInt(body.count, 10) || 1));
-    room.cheer = { n: ((room.cheer && room.cheer.n) || 0) + add, last: add, from: clean(body.singer, 40) || 'Someone' };
+    const emo = Array.from(String(body.emo || '')).filter((c) => ['😂', '❤', '🔥', '🎸', '️'].includes(c)).join('').slice(0, 40);
+    const claps = Math.max(0, Math.min(50, parseInt(body.claps, 10) || 0));
+    room.cheer = { n: ((room.cheer && room.cheer.n) || 0) + add, last: add, claps, emo, from: clean(body.singer, 40) || 'Someone' };
     await save(room); return json({ ok: true, mode });
   }
   if (body.action === 'ack') {

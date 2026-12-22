@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
+<!-- Karaoke Party Night © Ian Macialek. All rights reserved. Not licensed for reuse or redistribution. -->
 <head>
 <meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
@@ -82,6 +83,21 @@ main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:16px 20px}
 #stage:fullscreen #fsJoin.on{display:flex}
 #fsQr{width:96px;height:96px;background:#fff;border-radius:8px;padding:4px}#fsQr svg{width:100%;height:100%;display:block}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#777;margin-right:6px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+body.t-xmas{--bg:#06140c;--panel:#0d2416;--panel2:#173a24;--muted:#a9d3b5;--pink:#e63946;--cyan:#f1faee;--gold:#ffd166;background:radial-gradient(circle at 20% 0%,#3a0d12,var(--bg) 60%)}
+body.t-retro{--bg:#140a1e;--panel:#25103a;--panel2:#3b1a5a;--muted:#f6b6ff;--pink:#ff6ec7;--cyan:#ffb347;--gold:#00f0ff;background:linear-gradient(180deg,#2b0a3d,#140a1e 50%,#3d0a2a)}
+body.t-lounge{--bg:#0e0d0b;--panel:#1b1915;--panel2:#2a2620;--muted:#c9bda4;--pink:#c9a227;--cyan:#e8dcc0;--gold:#e8c468;background:radial-gradient(circle at 20% 0%,#2a2418,var(--bg) 60%)}
+body.t-xmas .btn-cyan,body.t-lounge .btn-cyan{color:#111}
+#countdown{flex-direction:column;text-align:center}
+#countdown .who{font-size:64px;color:var(--text);text-shadow:0 0 30px var(--pink);line-height:1.1;padding:0 20px}
+#countdown .what{font-size:30px;color:var(--muted);margin:10px 20px 20px;font-weight:600}
+#countdown .num{font-size:180px;line-height:1}
+#hype{position:absolute;left:12px;bottom:12px;z-index:3;width:min(40%,320px);background:#000a;border-radius:999px;padding:4px;display:none}
+#hype.on{display:block}
+#hypeFill{height:16px;border-radius:999px;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--gold));transition:width .4s}
+#hypeLbl{position:absolute;left:12px;top:-26px;font-size:15px;font-weight:800;text-shadow:0 0 6px #000}
+.floatEmo{position:absolute;bottom:10%;font-size:46px;z-index:6;pointer-events:none;animation:floatUp 3s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-40px) scale(1.1)}100%{transform:translateY(-60vh) scale(1);opacity:0}}
+#spinShow{font-size:26px;font-weight:900;color:var(--gold);text-align:center;min-height:0}
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:5;background:#000c;border:2px solid var(--cyan);color:var(--text);padding:12px 22px;border-radius:999px;font-size:24px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
 @media(max-width:1000px){
@@ -108,8 +124,9 @@ td.s{color:var(--gold);white-space:nowrap}
 <body>
 <header>
   <h1>🎤 Karaoke Party Night</h1>
-  <span id="searchChip" class="chip">Search: free public services</span>
+  <span id="searchChip" class="chip" style="display:none"></span>
   <button id="fsBtn" class="btn-ghost" title="Full screen">⛶</button>
+  <button id="openHelp" class="btn-ghost" title="How to play">❓</button>
   <button id="openSettings" class="btn-ghost" title="Settings">⚙ Settings</button>
 </header>
 
@@ -125,6 +142,7 @@ td.s{color:var(--gold);white-space:nowrap}
         <div class="slot idle" id="slotB"><div id="playerB"></div></div>
         <button id="vidFs" title="Full-screen video">⛶ Full-screen video</button>
         <div id="toast"></div>
+        <div id="hype"><span id="hypeLbl">🔥 Hype</span><div id="hypeFill"></div></div>
         <div id="fsJoin"><div id="fsQr"></div><div>Add your song!<br><b id="fsCode" style="font-size:24px;color:var(--gold);letter-spacing:3px"></b></div></div>
         <div id="fsBar"><button id="fsClap" class="btn-cyan">👏 Applause</button><button id="fsNext" class="btn-pink">▶ Next singer</button></div>
         <div id="stageMsg">Search for a song, add it to the queue, then tap <b>Next singer</b>.</div>
@@ -140,7 +158,7 @@ td.s{color:var(--gold);white-space:nowrap}
       <p class="note">Ads are controlled by YouTube. Loading the next song early lets any ad play in the background during the current song. YouTube Premium removes ads.</p>
     </div>
     <div class="card">
-      <h2>🏆 Scoreboard</h2>
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">🏆 Tonight's singers</h2><button id="savePic" class="btn-ghost">📸 Save picture</button></div>
       <table id="scores"><tr><td class="note">Scores appear here after each performance.</td></tr></table>
     </div>
   </section>
@@ -155,6 +173,7 @@ td.s{color:var(--gold);white-space:nowrap}
       <h2>🔎 Find a song</h2>
       <label class="note" for="singerName">1. Who's singing?</label>
       <input type="text" id="singerName" placeholder="Singer's name (optional)" autocomplete="off" style="margin-top:4px">
+      <input type="text" id="duetName" placeholder="+ Duet partner (optional)" autocomplete="off" style="margin-top:8px">
       <label class="note" for="query" style="display:block;margin-top:10px">2. Song or artist</label>
       <div class="row" style="margin-top:4px">
         <input type="text" id="query" placeholder="e.g. Free Fallin" autocomplete="off">
@@ -167,7 +186,8 @@ td.s{color:var(--gold);white-space:nowrap}
       </details>
     </div>
     <div class="card">
-      <h2>📋 Queue <span class="note" id="qCount"></span></h2>
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">📋 Queue <span class="note" id="qCount"></span></h2><button id="spinBtn" class="btn-ghost">🎡 Spin</button></div>
+      <div id="spinShow"></div>
       <div id="queue"><p class="note">The queue is empty.</p></div>
     </div>
   </section>
@@ -178,7 +198,7 @@ td.s{color:var(--gold);white-space:nowrap}
     <div class="row" style="justify-content:space-between"><h1 style="margin:0">⚙ Settings</h1><button id="closeSettings" class="btn-pink">← Back</button></div>
     <div class="card" style="margin-top:20px">
       <h2>YouTube search key</h2>
-      <p class="note">Optional. Makes song search fast and reliable. Your key stays on this device only — never put it in the site's code or on GitHub.</p>
+      <p class="note">Not needed if your key is saved in Cloudflare as YT_KEY — search already uses it. Only paste a key here if that isn't set up. Your key stays on this device only — never put it in the site's code or on GitHub.</p>
       <div class="row"><input type="password" id="keyInput" placeholder="Paste your key (starts with AIza…)" autocomplete="off" spellcheck="false"><button id="showKey">Show</button></div>
       <div class="row" style="margin-top:10px">
         <button id="pasteKey">📋 Paste</button>
@@ -198,11 +218,43 @@ td.s{color:var(--gold);white-space:nowrap}
     <div class="card">
       <h2>Party options</h2>
       <label class="toggle"><span>Load next song early (ads play in the background)</span><input type="checkbox" id="optPreload" checked></label>
-      <label class="toggle"><span>3-2-1 countdown before each song</span><input type="checkbox" id="optCountdown" checked></label>
+      <label class="toggle"><span>Stage intro with 3-2-1 countdown before each song</span><input type="checkbox" id="optCountdown" checked></label>
+      <label class="toggle"><span>Fair turns (nobody sings twice before everyone has had a turn)</span><input type="checkbox" id="optFair" checked></label>
+      <label class="toggle"><span>Theme</span><select id="optTheme" style="min-height:48px;border-radius:12px;background:#0f0822;color:var(--text);border:2px solid var(--panel2);padding:0 10px;font:inherit"><option value="">Neon</option><option value="t-xmas">Christmas</option><option value="t-retro">80s Retro</option><option value="t-lounge">Lounge</option></select></label>
     </div>
   </div>
 </div>
 
+<div id="help" style="position:fixed;inset:0;background:var(--bg);z-index:21;overflow:auto;display:none">
+  <div class="wrap" style="max-width:820px;margin:0 auto;padding:20px">
+    <div class="row" style="justify-content:space-between"><h1 style="margin:0">❓ How to play</h1><button id="closeHelp" class="btn-pink">← Back</button></div>
+    <div class="card" style="margin-top:20px"><h2>🎤 Start the party</h2><ol>
+      <li>Type a singer's name (and a duet partner if two are singing).</li>
+      <li>Search for a song. Karaoke versions are found automatically.</li>
+      <li>Tap <b>+ Queue</b> on the version you want.</li>
+      <li>Tap <b>▶ Next singer</b> to start. The singer's name appears on stage, then the song plays.</li></ol></div>
+    <div class="card"><h2>📱 Guests use their phones</h2><ol>
+      <li>Scan the QR code on this screen with a phone camera.</li>
+      <li>Enter your name, search a song, tap <b>+ Add</b>. It shows up in the queue here.</li>
+      <li>While someone sings, tap <b>👏 Cheer!</b> or 😂 ❤️ 🔥 🎸. They pop up on the big screen.</li>
+      <li>Your phone buzzes when you're up next.</li></ol></div>
+    <div class="card"><h2>📺 During a song</h2><ul>
+      <li><b>⛶ Full-screen video</b> fills the screen and stays full screen between singers. Applause and Next singer are in the corner.</li>
+      <li>The <b>🔥 Hype meter</b> fills with cheers. Fill it up to set the singer ON FIRE!</li>
+      <li>Rate each performance with the ★ stars before tapping Next singer.</li>
+      <li>The next song loads early in the background, so YouTube ads usually play before it's needed.</li></ul></div>
+    <div class="card"><h2>🎉 Extras</h2><ul>
+      <li><b>🎡 Spin</b> picks a random singer to go next.</li>
+      <li><b>Fair turns</b> means nobody sings twice before everyone has had a turn.</li>
+      <li><b>📸 Save picture</b> saves tonight's singers and stars as an image.</li>
+      <li><b>⚙ Settings</b> has themes, the countdown, and the free plan usage bar.</li></ul></div>
+    <div class="card"><h2>💡 Tips</h2><ul>
+      <li>Reloading this page clears the queue and scores.</li>
+      <li>If search can't find a song, paste a YouTube link under "Have a YouTube link instead?".</li>
+      <li>Ads come from YouTube. YouTube Premium removes them.</li></ul></div>
+    <p class="note" style="text-align:center">© Ian Macialek. All rights reserved.</p>
+  </div>
+</div>
 <div id="countdown"></div>
 <canvas id="confetti"></canvas>
 
@@ -217,15 +269,17 @@ function sGet(k){try{return localStorage.getItem(k)}catch(e){storageOK=false;ret
 function sSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){storageOK=false;return false}}
 function sDel(k){try{localStorage.removeItem(k)}catch(e){storageOK=false}}
 
-var state={key:sGet(KEY_NAME)||'',queue:[],current:null,scores:[],preload:true,countdown:true,uid:1,rating:0};
-try{var o=JSON.parse(sGet(OPT_NAME)||'{}');if(o.preload===false)state.preload=false;if(o.countdown===false)state.countdown=false}catch(e){}
-$('optPreload').checked=state.preload;$('optCountdown').checked=state.countdown;
+var state={key:sGet(KEY_NAME)||'',queue:[],current:null,scores:[],preload:true,countdown:true,fair:true,theme:'',uid:1,rating:0,hype:0};
+try{var o=JSON.parse(sGet(OPT_NAME)||'{}');if(o.preload===false)state.preload=false;if(o.countdown===false)state.countdown=false;if(o.fair===false)state.fair=false;if(o.theme)state.theme=o.theme}catch(e){}
+$('optPreload').checked=state.preload;$('optCountdown').checked=state.countdown;$('optFair').checked=state.fair;$('optTheme').value=state.theme;if(state.theme)document.body.className=state.theme;
 $('keyInput').value=state.key;
-function saveOpts(){sSet(OPT_NAME,JSON.stringify({preload:state.preload,countdown:state.countdown}))}
-function updateChip(){var c=$('searchChip');if(state.key){c.textContent='Search: YouTube key ✓';c.className='chip ok'}else{c.textContent='Search: free public services';c.className='chip'}}
+function saveOpts(){sSet(OPT_NAME,JSON.stringify({preload:state.preload,countdown:state.countdown,fair:state.fair,theme:state.theme}))}
+function updateChip(){var c=$('searchChip');c.style.display='none';c.textContent=''}
 updateChip();
 
 /* ---------- settings ---------- */
+$('openHelp').addEventListener('click',function(){$('help').style.display='block'});
+$('closeHelp').addEventListener('click',function(){$('help').style.display='none'});
 $('openSettings').addEventListener('click',function(){$('settings').classList.add('open')});
 $('closeSettings').addEventListener('click',function(){$('settings').classList.remove('open')});
 $('showKey').addEventListener('click',function(){var i=$('keyInput');var h=i.type==='password';i.type=h?'text':'password';this.textContent=h?'Hide':'Show'});
@@ -252,6 +306,8 @@ $('testKey').addEventListener('click',function(){
 });
 $('optPreload').addEventListener('change',function(){state.preload=this.checked;saveOpts();refreshPreload()});
 $('optCountdown').addEventListener('change',function(){state.countdown=this.checked;saveOpts()});
+$('optFair').addEventListener('change',function(){state.fair=this.checked;saveOpts()});
+$('optTheme').addEventListener('change',function(){state.theme=this.value;document.body.className=this.value;saveOpts()});
 function explainErr(e){
   var m=(e&&e.message)||'';
   if(/quota/i.test(m))return 'Daily search limit reached. It resets tomorrow.';
@@ -305,8 +361,19 @@ $('pasteAdd').addEventListener('click',function(){var id=parseId($('pasteLink').
 /* ---------- queue ---------- */
 function addToQueue(v){
   var name=$('singerName').value.trim()||('Singer '+(state.queue.length+state.scores.length+(state.current?2:1)));
-  state.queue.push({uid:state.uid++,singer:name,title:v.title||'Song',id:v.id||null});
-  $('singerName').value='';renderAll();
+  var duet=$('duetName').value.trim();if(duet)name+=' & '+duet;
+  insertFair({uid:state.uid++,singer:name,title:v.title||'Song',id:v.id||null});
+  $('singerName').value='';$('duetName').value='';renderAll();
+}
+// Fair turns: a singer's 2nd song goes after everyone's 1st, and so on.
+function insertFair(item){
+  if(!state.fair){state.queue.push(item);return}
+  var key=function(s){return s.toLowerCase().trim()},me=key(item.singer),mine=0,seen={};
+  state.queue.forEach(function(q){if(key(q.singer)===me)mine++});
+  if(state.current&&key(state.current.singer)===me)mine++;
+  if(state.current){seen[key(state.current.singer)]=1}
+  for(var i=0;i<state.queue.length;i++){var k=key(state.queue[i].singer);var turn=seen[k]||0;if(turn>mine){state.queue.splice(i,0,item);return}seen[k]=turn+1}
+  state.queue.push(item);
 }
 function renderQueue(){
   $('qCount').textContent=state.queue.length?'('+state.queue.length+')':'';
@@ -366,12 +433,15 @@ function refreshPreload(){
 function stageMsg(html){var m=$('stageMsg');m.style.display=html?'flex':'none';m.innerHTML=html||''}
 function countdown(cb){
   if(!state.countdown)return cb();
-  var el=$('countdown'),n=3;el.classList.add('show');el.textContent=n;
-  var t=setInterval(function(){n--;if(n<=0){clearInterval(t);el.classList.remove('show');cb()}else el.textContent=n},900);
+  var el=$('countdown'),n=3,c=state.current||{};
+  var host=document.fullscreenElement||document.body;host.appendChild(el);el.style.position=document.fullscreenElement?'absolute':'fixed';
+  el.innerHTML='<div class="what">🎤 Now on stage</div><div class="who">'+esc(c.singer||'')+'</div><div class="what">'+esc(c.title||'')+'</div><div class="num">'+n+'</div>';
+  el.classList.add('show');
+  var t=setInterval(function(){n--;if(n<=0){clearInterval(t);el.classList.remove('show');cb()}else el.querySelector('.num').textContent=n},1100);
 }
 $('nextBtn').addEventListener('click',function(){
   if(state.current){state.scores.push({singer:state.current.singer,title:state.current.title,r:state.rating});renderScores()}
-  state.rating=0;paintStars();
+  state.rating=0;paintStars();setHype(0);
   var n=state.queue.shift();state.current=n||null;
   var old=mainKey;
   if(!n){resetSlot(old);resetSlot(preKey());stageMsg('That\'s everyone! Add more singers to keep the party going.');renderAll();return}
@@ -393,7 +463,7 @@ $('nextBtn').addEventListener('click',function(){
 /* ---------- fullscreen ---------- */
 var wantVidFs=false;
 $('fsNext').addEventListener('click',function(){$('nextBtn').click()});
-$('fsClap').addEventListener('click',function(){clap();confetti()});
+$('fsClap').addEventListener('click',function(){clap();confetti();addHype(8)});
 function stageFs(){var st=$('stage');if(document.fullscreenElement===st)return;var go=function(){(st.requestFullscreen||st.webkitRequestFullscreen||function(){}).call(st)};if(document.fullscreenElement){document.exitFullscreen().then(go).catch(go)}else go()}
 $('vidFs').addEventListener('click',function(){if(document.fullscreenElement===$('stage')){wantVidFs=false;document.exitFullscreen()}else{wantVidFs=true;stageFs()}});
 document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)wantVidFs=false;var inSt=document.fullscreenElement===$('stage');$('vidFs').textContent=inSt?'✕ Exit full screen':'⛶ Full-screen video';(inSt?$('stage'):document.body).appendChild($('confetti'))});
@@ -417,7 +487,34 @@ function confetti(){
 function loop(){cx.clearRect(0,0,cv.width,cv.height);bits=bits.filter(function(b){return b.y<cv.height+20});
   bits.forEach(function(b){b.x+=b.vx;b.y+=b.vy;b.r+=.1;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()});
   anim=bits.length?requestAnimationFrame(loop):null;if(!anim)cx.clearRect(0,0,cv.width,cv.height)}
-$('applauseBtn').addEventListener('click',function(){clap();confetti()});
+$('applauseBtn').addEventListener('click',function(){clap();confetti();addHype(8)});
+/* ---------- hype meter + emoji ---------- */
+var hypeHot=false;
+function setHype(v){state.hype=Math.max(0,Math.min(100,v));$('hypeFill').style.width=state.hype+'%';$('hype').classList.toggle('on',!!state.current);
+  if(state.hype>=100&&!hypeHot){hypeHot=true;$('hypeLbl').textContent='🔥🔥 ON FIRE! 🔥🔥';toast('🔥 '+((state.current&&state.current.singer)||'The crowd')+' is ON FIRE!');confetti();floatEmo('🔥🔥🔥🔥🔥')}
+  if(state.hype<60&&hypeHot){hypeHot=false;$('hypeLbl').textContent='🔥 Hype'}}
+function addHype(n){setHype(state.hype+n)}
+setInterval(function(){if(state.hype>0)setHype(state.hype-1.5)},1000);
+function floatEmo(str){var chars=Array.from(str||'').filter(function(c){return c.trim()}).slice(0,12);var st=$('stage');
+  chars.forEach(function(ch,i){setTimeout(function(){var e=document.createElement('div');e.className='floatEmo';e.textContent=ch;e.style.left=(8+Math.random()*80)+'%';st.appendChild(e);setTimeout(function(){e.remove()},3100)},i*180)})}
+/* ---------- spin the wheel ---------- */
+$('spinBtn').addEventListener('click',function(){
+  var q=state.queue;if(q.length<2){$('spinShow').textContent=q.length?'Only one singer — no spin needed!':'Add singers first!';setTimeout(function(){$('spinShow').textContent=''},2000);return}
+  var pick=Math.floor(Math.random()*q.length),i=0,steps=18+pick,b=this;b.disabled=true;
+  (function tick(){$('spinShow').textContent='🎡 '+q[i%q.length].singer;if(i<steps){i++;setTimeout(tick,60+i*12)}else{var it=q.splice(i%q.length,1)[0];q.unshift(it);$('spinShow').textContent='🎉 '+it.singer+' is up next!';b.disabled=false;renderAll();setTimeout(function(){$('spinShow').textContent=''},4000)}})();
+});
+/* ---------- save scoreboard picture ---------- */
+$('savePic').addEventListener('click',function(){
+  var list=state.scores.slice().sort(function(a,b){return b.r-a.r});if(!list.length){toast('No performances yet!');return}
+  var cs=getComputedStyle(document.body),W=1080,H=260+list.length*90,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+  x.fillStyle=cs.getPropertyValue('--bg')||'#0b0618';x.fillRect(0,0,W,H);
+  x.fillStyle=cs.getPropertyValue('--pink');x.font='bold 64px system-ui,sans-serif';x.fillText('🎤 Karaoke Party Night',50,100);
+  x.fillStyle=cs.getPropertyValue('--muted');x.font='32px system-ui,sans-serif';x.fillText(new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}),50,155);
+  list.forEach(function(s,i){var y=240+i*90;x.fillStyle=cs.getPropertyValue('--gold');x.font='bold 40px system-ui,sans-serif';x.fillText((i===0?'🏆 ':(i+1)+'. ')+s.singer,50,y);
+    x.fillStyle=cs.getPropertyValue('--muted');x.font='28px system-ui,sans-serif';x.fillText(String(s.title).slice(0,48),50,y+38);
+    x.fillStyle=cs.getPropertyValue('--gold');x.font='40px system-ui,sans-serif';x.fillText(s.r?'★'.repeat(s.r)+'☆'.repeat(5-s.r):'',W-290,y)});
+  var a=document.createElement('a');a.download='karaoke-night.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
+});
 
 /* ---------- phone room ---------- */
 var lastCheer=null,toastT=null;
@@ -425,7 +522,7 @@ function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');clear
 function showUsage(u){if(!u)return;var pct=Math.min(100,Math.round(u.used/u.limit*100));var bar=$('useBar');bar.style.width=pct+'%';
   bar.style.background=u.mode==='normal'?'var(--green)':u.mode==='saver'?'var(--gold)':'var(--red)';
   $('useText').textContent='About '+u.used+' of '+u.limit+' saves used ('+pct+'%) — '+(u.mode==='normal'?'everything on':u.mode==='saver'?'saving mode: phone cheers paused':'strict saving: cheers and phone "now singing" updates paused');
-  var c=$('searchChip');if(u.mode!=='normal'){c.dataset.saver='1';c.textContent='⚠ Saving mode';c.className='chip'}else if(c.dataset.saver){delete c.dataset.saver;updateChip()}}
+  var c=$('searchChip');if(u.mode!=='normal'){c.dataset.saver='1';c.style.display='';c.textContent='⚠ Saving mode';c.className='chip'}else if(c.dataset.saver){delete c.dataset.saver;updateChip()}}
 var ROOM_KEY='karaoke_room',room=sGet(ROOM_KEY),seen={},lastPub='',pubT=null,roomOK=false;
 function newCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c='';for(var i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function drawQR(el,text,cell){try{var q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(cell,0)}catch(e){el.innerHTML='<div style="color:#000;font-size:12px;padding:6px">QR unavailable — use the link</div>'}}
@@ -446,8 +543,8 @@ function pollRoom(){
     if(r.status===503)throw new Error('storage');if(!r.ok)throw new Error('missing');return r.json()
   }).then(function(d){
     roomStatus(true,'Phones connected — songs appear here automatically');
-    showUsage(d.usage);var cn=d.cheer?d.cheer.n:0;if(lastCheer!==null&&cn>lastCheer){var k=cn-lastCheer;clap();confetti();if(k>3)setTimeout(function(){clap();confetti()},900);toast('👏 '+(d.cheer.from||'Someone')+' is cheering!'+(k>1?' x'+k:''))}lastCheer=cn;
-    var got=[];(d.inbox||[]).forEach(function(it){got.push(it.uid);if(seen[it.uid])return;seen[it.uid]=1;state.queue.push({uid:state.uid++,singer:it.singer,title:it.title,id:it.id||null})});
+    showUsage(d.usage);var cn=d.cheer?d.cheer.n:0;if(lastCheer!==null&&cn>lastCheer){var k=cn-lastCheer,ch=d.cheer,claps=ch.claps==null?k:ch.claps;if(claps>0){clap();confetti();if(claps>3)setTimeout(function(){clap();confetti()},900)}if(ch.emo)floatEmo(ch.emo);addHype(k*4);toast((claps>0?'👏 ':'')+(ch.from||'Someone')+' is cheering!'+(k>1?' x'+k:''))}lastCheer=cn;
+    var got=[];(d.inbox||[]).forEach(function(it){got.push(it.uid);if(seen[it.uid])return;seen[it.uid]=1;insertFair({uid:state.uid++,singer:it.singer,title:it.title,id:it.id||null})});
     if(got.length){renderAll();roomPost({action:'ack',uids:got}).catch(function(){})}
   }).catch(function(e){roomStatus(false,e.message==='storage'?'Phone joining needs the free Cloudflare storage linked (see setup)':'Phone joining works once the site is online with its setup files')});
 }
