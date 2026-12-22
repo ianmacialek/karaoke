@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Join Karaoke</title>
+<style>
+:root{--bg:#0b0618;--panel:#160d2e;--panel2:#22154a;--text:#f5f0ff;--muted:#b3a6d9;--pink:#ff3ea5;--cyan:#2de2e6;--gold:#ffd23f;--green:#3ddc84;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 20% 0%,#2a0f4a,var(--bg) 60%);color:var(--text);font-family:system-ui,Segoe UI,Roboto,sans-serif;font-size:17px;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{margin:4px 0 2px;font-size:26px;background:linear-gradient(90deg,var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.room{color:var(--muted);font-size:14px;margin-bottom:12px}
+.card{background:var(--panel);border-radius:var(--r);padding:14px;margin-bottom:14px}
+label{display:block;color:var(--muted);font-size:14px;margin:8px 0 4px}
+input{width:100%;min-height:52px;padding:0 14px;border-radius:var(--r);border:2px solid var(--panel2);background:#0f0822;color:var(--text);font:inherit}
+input:focus{outline:none;border-color:var(--cyan)}
+button{min-height:52px;padding:0 18px;border:0;border-radius:var(--r);font:inherit;font-weight:700;color:var(--text);background:linear-gradient(135deg,var(--pink),#b02bff);cursor:pointer}
+button:disabled{opacity:.6}
+.row{display:flex;gap:8px;margin-top:4px}.row input{flex:1}
+.res{display:flex;gap:10px;align-items:center;background:var(--panel2);border-radius:var(--r);padding:8px;margin-top:8px}
+.res img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
+.res .t{flex:1;min-width:0;font-size:15px}.res .t span{display:block;color:var(--muted);font-size:13px}
+.msg{padding:10px;border-radius:10px;margin-top:10px;font-size:15px;background:var(--panel2);color:var(--muted)}
+.msg.good{background:#123a26;color:var(--green)}.msg.bad{background:#3a1220;color:#ffb3b3}
+.q{padding:8px 0;border-bottom:1px solid var(--panel2);font-size:15px}.q b{color:var(--gold)}
+.now{font-size:20px;font-weight:800;color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎤 Karaoke Party Night</h1>
+  <div class="room" id="roomLbl"></div>
+  <div class="card">
+    <label for="singer">1. Your name</label>
+    <input id="singer" type="text" placeholder="Who's singing?" autocomplete="name">
+    <label for="q">2. Song or artist</label>
+    <div class="row"><input id="q" type="text" placeholder="e.g. Free Fallin" autocomplete="off"><button id="go">Search</button></div>
+    <div id="msg"></div>
+    <div id="results"></div>
+  </div>
+  <div class="card">
+    <div style="color:var(--muted);font-size:13px">NOW SINGING</div>
+    <div class="now" id="now">—</div>
+    <div style="color:var(--muted);font-size:13px;margin-top:12px">UP NEXT</div>
+    <div id="queue"><div class="q" style="color:var(--muted)">Nobody yet</div></div>
+  </div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var room=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(!room){$('roomLbl').textContent='No room code — scan the QR code on the big screen.';}else $('roomLbl').textContent='Room '+room;
+try{$('singer').value=localStorage.getItem('karaoke_me')||''}catch(e){}
+function msg(k,t){$('msg').innerHTML=t?'<div class="msg '+k+'">'+esc(t)+'</div>':''}
+function to(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('timeout'))},ms)})])}
+var INV=['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yewtu.be'];
+function search(q){
+  return to(fetch('/api/search?q='+encodeURIComponent(q)).then(function(r){return r.json()}),8000).then(function(d){if(!d.items)throw 0;return d.items}).catch(function(){
+    var i=0;function next(){if(i>=INV.length)return Promise.reject(0);var h=INV[i++];return to(fetch(h+'/api/v1/search?type=video&q='+encodeURIComponent(q)).then(function(r){return r.json()}),4000).then(function(d){var r=(d||[]).filter(function(v){return v.videoId}).slice(0,5).map(function(v){return{id:v.videoId,title:v.title,channel:v.author}});if(!r.length)throw 0;return r}).catch(next)}return next();
+  });
+}
+var last=[];
+function doSearch(){
+  var q=$('q').value.trim();if(!q){msg('bad','Type a song or artist first.');return}
+  var full=/karaoke/i.test(q)?q:q+' karaoke';msg('','Searching…');$('results').innerHTML='';
+  search(full).then(function(r){msg();last=r;$('results').innerHTML=r.map(function(v,i){return '<div class="res"><img alt="" src="https://img.youtube.com/vi/'+esc(v.id)+'/mqdefault.jpg"><div class="t">'+esc(v.title)+'<span>'+esc(v.channel||'')+'</span></div><button data-i="'+i+'">+ Add</button></div>'}).join('')||'<div class="msg">No results. Try different words.</div>'})
+  .catch(function(){msg('bad','Search isn\'t working right now. Ask the host to add your song.')});
+}
+$('go').addEventListener('click',doSearch);
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter')doSearch()});
+$('results').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-i]');if(!b)return;
+  if(!room){msg('bad','No room code — scan the QR code on the big screen.');return}
+  var name=$('singer').value.trim();if(!name){msg('bad','Add your name first so the host knows who\'s up.');$('singer').focus();return}
+  try{localStorage.setItem('karaoke_me',name)}catch(e){}
+  var v=last[+b.dataset.i];b.disabled=true;b.textContent='…';
+  fetch('/api/room/'+room,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'add',singer:name,title:v.title,id:v.id})}).then(function(r){if(!r.ok)throw 0;b.textContent='✓ Added';msg('good','You\'re in the queue! Watch the big screen.');setTimeout(poll,1500)})
+  .catch(function(){b.disabled=false;b.textContent='+ Add';msg('bad','Couldn\'t add it. Check your connection and try again.')});
+});
+function poll(){
+  if(!room)return;
+  fetch('/api/room/'+room,{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+    var s=d.state||{},pending=d.inbox||[];
+    $('now').textContent=s.now?s.now.singer+' — '+s.now.title:'—';
+    var all=(s.queue||[]).concat(pending.map(function(p){return{singer:p.singer,title:p.title+' (just added)'}}));
+    $('queue').innerHTML=all.length?all.map(function(q,i){return '<div class="q">'+(i+1)+'. <b>'+esc(q.singer)+'</b> — '+esc(q.title)+'</div>'}).join(''):'<div class="q" style="color:var(--muted)">Nobody yet</div>';
+  }).catch(function(){});
+}
+poll();setInterval(poll,5000);
+})();
+</script>
+</body>
+</html>
