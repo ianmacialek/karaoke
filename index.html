@@ -190,6 +190,12 @@ td.s{color:var(--gold);white-space:nowrap}
       <div id="keyMsg"></div>
     </div>
     <div class="card">
+      <h2>Free plan usage today</h2>
+      <div style="background:#0f0822;border-radius:999px;height:22px;overflow:hidden;margin:6px 0"><div id="useBar" style="height:100%;width:0;background:var(--green);transition:width .5s"></div></div>
+      <div id="useText" class="note">Waiting for the first check…</div>
+      <p class="note">Counts storage saves on Cloudflare's free plan (about 1,000 a day, shared by every screen using your site). It's approximate and resets at 6 pm Edmonton time (midnight UTC). Above 800, phone cheers pause. Above 920, the phones' "now singing" list pauses too. Adding songs keeps working until the limit.</p>
+    </div>
+    <div class="card">
       <h2>Party options</h2>
       <label class="toggle"><span>Load next song early (ads play in the background)</span><input type="checkbox" id="optPreload" checked></label>
       <label class="toggle"><span>3-2-1 countdown before each song</span><input type="checkbox" id="optCountdown" checked></label>
@@ -416,6 +422,10 @@ $('applauseBtn').addEventListener('click',function(){clap();confetti()});
 /* ---------- phone room ---------- */
 var lastCheer=null,toastT=null;
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove('show')},2500)}
+function showUsage(u){if(!u)return;var pct=Math.min(100,Math.round(u.used/u.limit*100));var bar=$('useBar');bar.style.width=pct+'%';
+  bar.style.background=u.mode==='normal'?'var(--green)':u.mode==='saver'?'var(--gold)':'var(--red)';
+  $('useText').textContent='About '+u.used+' of '+u.limit+' saves used ('+pct+'%) — '+(u.mode==='normal'?'everything on':u.mode==='saver'?'saving mode: phone cheers paused':'strict saving: cheers and phone "now singing" updates paused');
+  var c=$('searchChip');if(u.mode!=='normal'){c.dataset.saver='1';c.textContent='⚠ Saving mode';c.className='chip'}else if(c.dataset.saver){delete c.dataset.saver;updateChip()}}
 var ROOM_KEY='karaoke_room',room=sGet(ROOM_KEY),seen={},lastPub='',pubT=null,roomOK=false;
 function newCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c='';for(var i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function drawQR(el,text,cell){try{var q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(cell,0)}catch(e){el.innerHTML='<div style="color:#000;font-size:12px;padding:6px">QR unavailable — use the link</div>'}}
@@ -436,7 +446,7 @@ function pollRoom(){
     if(r.status===503)throw new Error('storage');if(!r.ok)throw new Error('missing');return r.json()
   }).then(function(d){
     roomStatus(true,'Phones connected — songs appear here automatically');
-    var cn=d.cheer?d.cheer.n:0;if(lastCheer!==null&&cn>lastCheer){var k=cn-lastCheer;clap();confetti();if(k>3)setTimeout(function(){clap();confetti()},900);toast('👏 '+(d.cheer.from||'Someone')+' is cheering!'+(k>1?' x'+k:''))}lastCheer=cn;
+    showUsage(d.usage);var cn=d.cheer?d.cheer.n:0;if(lastCheer!==null&&cn>lastCheer){var k=cn-lastCheer;clap();confetti();if(k>3)setTimeout(function(){clap();confetti()},900);toast('👏 '+(d.cheer.from||'Someone')+' is cheering!'+(k>1?' x'+k:''))}lastCheer=cn;
     var got=[];(d.inbox||[]).forEach(function(it){got.push(it.uid);if(seen[it.uid])return;seen[it.uid]=1;state.queue.push({uid:state.uid++,singer:it.singer,title:it.title,id:it.id||null})});
     if(got.length){renderAll();roomPost({action:'ack',uids:got}).catch(function(){})}
   }).catch(function(e){roomStatus(false,e.message==='storage'?'Phone joining needs the free Cloudflare storage linked (see setup)':'Phone joining works once the site is online with its setup files')});
