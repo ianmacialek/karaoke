@@ -81,10 +81,15 @@ $('results').addEventListener('click',function(e){
   fetch('/api/room/'+room,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'add',singer:name,title:v.title,id:v.id})}).then(function(r){if(!r.ok)throw 0;b.textContent='✓ Added';msg('good','You\'re in the queue! Watch the big screen.');setTimeout(poll,1500)})
   .catch(function(){b.disabled=false;b.textContent='+ Add';msg('bad','Couldn\'t add it. Check your connection and try again.')});
 });
+// Cheers are bundled: taps are counted and sent together at most once every 6 seconds.
+var pendingCheers=0,cheerTimer=null,lastSent=0;
+function sendCheers(){cheerTimer=null;if(!pendingCheers||!room)return;var c=pendingCheers;pendingCheers=0;lastSent=Date.now();
+  fetch('/api/room/'+room,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'cheer',count:c,singer:$('singer').value.trim()})}).catch(function(){});
+  $('cheer').textContent='👏 Cheer!';}
 $('cheer').addEventListener('click',function(){
-  if(!room)return;var b=this;b.disabled=true;b.textContent='👏👏👏';if(navigator.vibrate)navigator.vibrate(60);
-  fetch('/api/room/'+room,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'cheer',singer:$('singer').value.trim()})}).catch(function(){});
-  setTimeout(function(){b.disabled=false;b.textContent='👏 Cheer!'},2500);
+  if(!room)return;pendingCheers++;if(navigator.vibrate)navigator.vibrate(40);
+  this.textContent='👏 x'+pendingCheers+' sending…';
+  if(!cheerTimer){var wait=Math.max(1500,6000-(Date.now()-lastSent));cheerTimer=setTimeout(sendCheers,wait)}
 });
 function poll(){
   if(!room)return;

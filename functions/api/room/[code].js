@@ -21,7 +21,8 @@ export async function onRequest({ request, env, params }) {
     room.inbox.push(item); await save(room); return json({ ok: true, uid: item.uid });
   }
   if (body.action === 'cheer') {
-    room.cheer = { n: ((room.cheer && room.cheer.n) || 0) + 1, from: clean(body.singer, 40) || 'Someone' };
+    const add = Math.max(1, Math.min(50, parseInt(body.count, 10) || 1));
+    room.cheer = { n: ((room.cheer && room.cheer.n) || 0) + add, last: add, from: clean(body.singer, 40) || 'Someone' };
     await save(room); return json({ ok: true });
   }
   if (body.action === 'ack') {

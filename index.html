@@ -436,7 +436,7 @@ function pollRoom(){
     if(r.status===503)throw new Error('storage');if(!r.ok)throw new Error('missing');return r.json()
   }).then(function(d){
     roomStatus(true,'Phones connected — songs appear here automatically');
-    var cn=d.cheer?d.cheer.n:0;if(lastCheer!==null&&cn>lastCheer){clap();confetti();toast('👏 '+(d.cheer.from||'Someone')+' is cheering!')}lastCheer=cn;
+    var cn=d.cheer?d.cheer.n:0;if(lastCheer!==null&&cn>lastCheer){var k=cn-lastCheer;clap();confetti();if(k>3)setTimeout(function(){clap();confetti()},900);toast('👏 '+(d.cheer.from||'Someone')+' is cheering!'+(k>1?' x'+k:''))}lastCheer=cn;
     var got=[];(d.inbox||[]).forEach(function(it){got.push(it.uid);if(seen[it.uid])return;seen[it.uid]=1;state.queue.push({uid:state.uid++,singer:it.singer,title:it.title,id:it.id||null})});
     if(got.length){renderAll();roomPost({action:'ack',uids:got}).catch(function(){})}
   }).catch(function(e){roomStatus(false,e.message==='storage'?'Phone joining needs the free Cloudflare storage linked (see setup)':'Phone joining works once the site is online with its setup files')});
