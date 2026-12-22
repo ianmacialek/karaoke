@@ -34,7 +34,11 @@ main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:16px 20px}
 #stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:var(--r);overflow:hidden;margin:12px 0}
 .slot{position:absolute;inset:0}
 .slot iframe{width:100%;height:100%;border:0}
-.slot.preload{inset:auto;right:8px;bottom:8px;width:2px;height:2px;opacity:0;pointer-events:none}
+.slot.preload{inset:auto;left:-10000px;top:0;width:640px;height:360px;opacity:0;pointer-events:none}
+#stage:fullscreen{aspect-ratio:auto;width:100vw;height:100vh;border-radius:0;margin:0}
+#fsNext{display:none;position:absolute;right:12px;bottom:12px;z-index:3}
+#stage:fullscreen #fsNext{display:block}
+#vidFs{position:absolute;right:12px;top:12px;z-index:3;min-height:48px;background:#000a;border:1px solid #fff4}
 .slot.idle{display:none}
 #stageMsg{position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);font-size:22px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -91,6 +95,8 @@ td.s{color:var(--gold);white-space:nowrap}
       <div id="stage">
         <div class="slot idle" id="slotA"><div id="playerA"></div></div>
         <div class="slot idle" id="slotB"><div id="playerB"></div></div>
+        <button id="vidFs" title="Full-screen video">⛶ Full-screen video</button>
+        <button id="fsNext" class="btn-pink">▶ Next singer</button>
         <div id="stageMsg">Search for a song, add it to the queue, then tap <b>Next singer</b>.</div>
       </div>
       <div class="row">
@@ -112,11 +118,13 @@ td.s{color:var(--gold);white-space:nowrap}
   <section>
     <div class="card">
       <h2>🔎 Find a song</h2>
-      <input type="text" id="singerName" placeholder="Singer's name" autocomplete="off">
-      <div class="row" style="margin-top:10px">
-        <input type="text" id="query" placeholder="Song or artist, e.g. Free Fallin" autocomplete="off">
+      <label class="note" for="query">1. Song or artist</label>
+      <div class="row" style="margin-top:4px">
+        <input type="text" id="query" placeholder="e.g. Free Fallin" autocomplete="off">
         <button id="searchBtn" class="btn-pink">Search</button>
       </div>
+      <label class="note" for="singerName" style="display:block;margin-top:10px">2. Who's singing it? (optional)</label>
+      <input type="text" id="singerName" placeholder="Singer's name" autocomplete="off" style="margin-top:4px">
       <div id="searchMsg"></div>
       <div class="results" id="results"></div>
       <details style="margin-top:12px"><summary class="note" style="min-height:44px;line-height:44px">Have a YouTube link instead?</summary>
@@ -231,7 +239,7 @@ function publicSearch(q){
   var i=0;function next(){if(i>=tries.length)return Promise.reject(new Error('all'));return tries[i++]().catch(next)}return next();
 }
 function doSearch(){
-  var q=$('query').value.trim();if(!q)return;
+  var q=$('query').value.trim();if(!q){$('searchMsg').innerHTML='<div class="msg bad">Type a song or artist in the song box first.</div>';$('query').focus();return}
   var full=/karaoke/i.test(q)?q:q+' karaoke';
   $('results').innerHTML='';$('searchMsg').innerHTML='<div class="msg info">Searching for "'+esc(full)+'"…</div>';
   var p=state.key?ytSearch(full,5).catch(function(e){$('searchMsg').innerHTML='<div class="msg bad">'+esc(explainErr(e))+' Trying free services…</div>';return publicSearch(full)}):publicSearch(full);
@@ -298,7 +306,7 @@ function makePlayer(k,vid,asPreload,onReady){
   resetSlot(k);var s=slots[k];s.vid=vid;s.el.className='slot '+(asPreload?'preload':'');
   whenYT(function(){
     s.player=new YT.Player(s.holder,{videoId:vid,playerVars:{autoplay:1,mute:asPreload?1:0,playsinline:1,rel:0,modestbranding:1},
-      events:{onReady:function(ev){if(asPreload){ev.target.mute();ev.target.playVideo()}if(onReady)onReady(ev.target)},
+      events:{onReady:function(ev){try{var f=ev.target.getIframe();f.setAttribute('allowfullscreen','');f.setAttribute('allow','autoplay; encrypted-media; fullscreen; picture-in-picture')}catch(e){}if(asPreload){ev.target.mute();ev.target.playVideo()}if(onReady)onReady(ev.target)},
         onStateChange:function(ev){if(s.el.classList.contains('preload')&&ev.data===1&&!s.ready){s.ready=true;ev.target.pauseVideo();ev.target.seekTo(0,true);setPre('Next song: ready ✓',true)}}}});
   });
 }
@@ -341,6 +349,11 @@ $('nextBtn').addEventListener('click',function(){
 });
 
 /* ---------- fullscreen ---------- */
+var wantVidFs=false;
+$('fsNext').addEventListener('click',function(){$('nextBtn').click()});
+function stageFs(){var st=$('stage');if(document.fullscreenElement===st)return;var go=function(){(st.requestFullscreen||st.webkitRequestFullscreen||function(){}).call(st)};if(document.fullscreenElement){document.exitFullscreen().then(go).catch(go)}else go()}
+$('vidFs').addEventListener('click',function(){if(document.fullscreenElement===$('stage')){wantVidFs=false;document.exitFullscreen()}else{wantVidFs=true;stageFs()}});
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)wantVidFs=false;$('vidFs').textContent=document.fullscreenElement===$('stage')?'✕ Exit full screen':'⛶ Full-screen video'});
 $('fsBtn').addEventListener('click',function(){var d=document;if(!d.fullscreenElement){(d.documentElement.requestFullscreen||function(){}).call(d.documentElement)}else d.exitFullscreen()});
 
 /* ---------- applause + confetti ---------- */
