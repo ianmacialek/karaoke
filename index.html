@@ -25,7 +25,7 @@ header h1{margin:0;font-size:28px;flex:1;background:linear-gradient(90deg,var(--
 .chip{padding:8px 14px;border-radius:999px;background:var(--panel2);font-size:15px;color:var(--muted);white-space:nowrap}
 .chip.ok{color:var(--green)}
 main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:16px 20px}
-@media(max-width:1000px){main{grid-template-columns:1fr}}
+@media (orientation:portrait),(max-width:700px){main{grid-template-columns:1fr}}
 .card{background:var(--panel);border-radius:var(--r);padding:16px;margin-bottom:16px}
 .card h2{margin:0 0 12px;font-size:22px}
 .banner{display:flex;gap:12px;flex-wrap:wrap}
@@ -104,7 +104,7 @@ body.t-xmas .btn-cyan,body.t-lounge .btn-cyan{color:#111}
 #endScreen .big{font-size:44px;font-weight:900;color:var(--gold)}
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:5;background:#000c;border:2px solid var(--cyan);color:var(--text);padding:12px 22px;border-radius:999px;font-size:24px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
-@media(max-width:1000px){
+@media (orientation:portrait),(max-width:700px){
  header{flex-wrap:wrap;padding:10px 14px}
  header h1{font-size:24px;flex:1 1 100%}
  .chip{font-size:13px;flex:1}
@@ -119,6 +119,25 @@ body.t-xmas .btn-cyan,body.t-lounge .btn-cyan{color:#111}
  #roomCode{font-size:28px}
  .res img{width:96px}
 }
+/* TV / landscape: keep two columns and fit the video to the screen height */
+@media (orientation:landscape) and (min-width:701px){
+ main{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start}
+ main>section:last-child{max-height:calc(100vh - 90px);overflow:auto;position:sticky;top:80px}
+ #stage{width:min(100%,calc((100vh - 300px) * 1.7778));margin-inline:auto}
+}
+@media (orientation:landscape) and (max-height:800px){
+ html,body{font-size:16px}
+ header{padding:6px 16px}header h1{font-size:24px}
+ header button{min-height:46px}
+ main{padding:10px 14px;gap:12px}
+ .card{padding:12px;margin-bottom:12px}.card h2{font-size:19px;margin-bottom:8px}
+ .banner>div{padding:8px 12px}.banner .big{font-size:22px}.banner .song{font-size:15px}
+ #stage{margin:8px auto;width:min(100%,calc((100vh - 250px) * 1.7778))}
+ #nextBtn{min-height:56px;font-size:20px}
+ #qr{width:110px;height:110px}#roomCode{font-size:26px}
+ .res img{width:96px}
+}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @media(max-width:600px){header h1{font-size:21px}.chip{display:none}#countdown{font-size:140px}}
 table{width:100%;border-collapse:collapse}
 td{padding:8px;border-bottom:1px solid var(--panel2)}
@@ -226,7 +245,7 @@ td.s{color:var(--gold);white-space:nowrap}
       <label class="toggle"><span>Stage intro with 3-2-1 countdown before each song</span><input type="checkbox" id="optCountdown" checked></label>
       <label class="toggle"><span>Fair turns (nobody sings twice before everyone has had a turn)</span><input type="checkbox" id="optFair" checked></label>
       <label class="toggle"><span>Hide YouTube subtitles (most karaoke videos already show lyrics)</span><input type="checkbox" id="optCC" checked></label>
-      <label class="toggle"><span>QR code in full screen</span><select id="optQr" style="min-height:48px;border-radius:12px;background:#0f0822;color:var(--text);border:2px solid var(--panel2);padding:0 10px;font:inherit"><option value="start">First 20 seconds of each song</option><option value="always">Always</option><option value="off">Never</option></select></label>
+      <label class="toggle"><span>QR code in full screen</span><select id="optQr" style="min-height:48px;border-radius:12px;background:#0f0822;color:var(--text);border:2px solid var(--panel2);padding:0 10px;font:inherit"><option value="always">Always</option><option value="start">First 20 seconds of each song</option><option value="off">Never</option></select></label>
       <label class="toggle"><span>Start the next singer automatically 15 seconds after a song ends</span><input type="checkbox" id="optAuto"></label>
       <label class="toggle"><span>Theme</span><select id="optTheme" style="min-height:48px;border-radius:12px;background:#0f0822;color:var(--text);border:2px solid var(--panel2);padding:0 10px;font:inherit"><option value="">Neon</option><option value="t-xmas">Christmas</option><option value="t-retro">80s Retro</option><option value="t-lounge">Lounge</option></select></label>
     </div>
@@ -277,11 +296,11 @@ function sGet(k){try{return localStorage.getItem(k)}catch(e){storageOK=false;ret
 function sSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){storageOK=false;return false}}
 function sDel(k){try{localStorage.removeItem(k)}catch(e){storageOK=false}}
 
-var state={key:sGet(KEY_NAME)||'',queue:[],current:null,scores:[],preload:true,countdown:true,fair:true,theme:'',noCC:true,fsQr:'start',autoNext:false,uid:1,rating:0,hype:0};
-try{var o=JSON.parse(sGet(OPT_NAME)||'{}');if(o.preload===false)state.preload=false;if(o.countdown===false)state.countdown=false;if(o.fair===false)state.fair=false;if(o.theme)state.theme=o.theme;if(o.noCC===false)state.noCC=false;if(o.fsQr)state.fsQr=o.fsQr;if(o.autoNext)state.autoNext=true}catch(e){}
+var state={key:sGet(KEY_NAME)||'',queue:[],current:null,scores:[],preload:true,countdown:true,fair:true,theme:'',noCC:true,fsQr:'always',autoNext:false,uid:1,rating:0,hype:0};
+try{var o=JSON.parse(sGet(OPT_NAME)||'{}');if(o.preload===false)state.preload=false;if(o.countdown===false)state.countdown=false;if(o.fair===false)state.fair=false;if(o.theme)state.theme=o.theme;if(o.noCC===false)state.noCC=false;if(o.fsQr2)state.fsQr=o.fsQr2;if(o.autoNext)state.autoNext=true}catch(e){}
 $('optPreload').checked=state.preload;$('optCountdown').checked=state.countdown;$('optFair').checked=state.fair;$('optTheme').value=state.theme;$('optCC').checked=state.noCC;$('optQr').value=state.fsQr;$('optAuto').checked=state.autoNext;if(state.theme)document.body.className=state.theme;
 $('keyInput').value=state.key;
-function saveOpts(){sSet(OPT_NAME,JSON.stringify({preload:state.preload,countdown:state.countdown,fair:state.fair,theme:state.theme,noCC:state.noCC,fsQr:state.fsQr,autoNext:state.autoNext}))}
+function saveOpts(){sSet(OPT_NAME,JSON.stringify({preload:state.preload,countdown:state.countdown,fair:state.fair,theme:state.theme,noCC:state.noCC,fsQr2:state.fsQr,autoNext:state.autoNext}))}
 function updateChip(){var c=$('searchChip');c.style.display='none';c.textContent=''}
 updateChip();
 
