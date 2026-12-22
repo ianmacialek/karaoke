@@ -82,6 +82,24 @@ main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:16px 20px}
 #stage:fullscreen #fsJoin.on{display:flex}
 #fsQr{width:96px;height:96px;background:#fff;border-radius:8px;padding:4px}#fsQr svg{width:100%;height:100%;display:block}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#777;margin-right:6px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:5;background:#000c;border:2px solid var(--cyan);color:var(--text);padding:12px 22px;border-radius:999px;font-size:24px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+@media(max-width:1000px){
+ header{flex-wrap:wrap;padding:10px 14px}
+ header h1{font-size:24px;flex:1 1 100%}
+ .chip{font-size:13px;flex:1}
+ main{padding:12px;gap:0}
+ #stageMsg{font-size:17px;padding:56px 16px 16px}
+ #vidFs{min-height:40px;font-size:14px;padding:0 12px}
+ .banner>div{min-width:140px}
+ .banner .big{font-size:21px}
+ #nextBtn{font-size:20px;min-height:64px}
+ .stars button{font-size:26px;min-width:44px}
+ #qr{width:120px;height:120px}
+ #roomCode{font-size:28px}
+ .res img{width:96px}
+}
+@media(max-width:600px){header h1{font-size:21px}.chip{display:none}#countdown{font-size:140px}}
 table{width:100%;border-collapse:collapse}
 td{padding:8px;border-bottom:1px solid var(--panel2)}
 td.s{color:var(--gold);white-space:nowrap}
@@ -106,6 +124,7 @@ td.s{color:var(--gold);white-space:nowrap}
         <div class="slot idle" id="slotA"><div id="playerA"></div></div>
         <div class="slot idle" id="slotB"><div id="playerB"></div></div>
         <button id="vidFs" title="Full-screen video">⛶ Full-screen video</button>
+        <div id="toast"></div>
         <div id="fsJoin"><div id="fsQr"></div><div>Add your song!<br><b id="fsCode" style="font-size:24px;color:var(--gold);letter-spacing:3px"></b></div></div>
         <div id="fsBar"><button id="fsClap" class="btn-cyan">👏 Applause</button><button id="fsNext" class="btn-pink">▶ Next singer</button></div>
         <div id="stageMsg">Search for a song, add it to the queue, then tap <b>Next singer</b>.</div>
@@ -395,6 +414,8 @@ function loop(){cx.clearRect(0,0,cv.width,cv.height);bits=bits.filter(function(b
 $('applauseBtn').addEventListener('click',function(){clap();confetti()});
 
 /* ---------- phone room ---------- */
+var lastCheer=null,toastT=null;
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove('show')},2500)}
 var ROOM_KEY='karaoke_room',room=sGet(ROOM_KEY),seen={},lastPub='',pubT=null,roomOK=false;
 function newCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c='';for(var i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function drawQR(el,text,cell){try{var q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(cell,0)}catch(e){el.innerHTML='<div style="color:#000;font-size:12px;padding:6px">QR unavailable — use the link</div>'}}
@@ -415,6 +436,7 @@ function pollRoom(){
     if(r.status===503)throw new Error('storage');if(!r.ok)throw new Error('missing');return r.json()
   }).then(function(d){
     roomStatus(true,'Phones connected — songs appear here automatically');
+    var cn=d.cheer?d.cheer.n:0;if(lastCheer!==null&&cn>lastCheer){clap();confetti();toast('👏 '+(d.cheer.from||'Someone')+' is cheering!')}lastCheer=cn;
     var got=[];(d.inbox||[]).forEach(function(it){got.push(it.uid);if(seen[it.uid])return;seen[it.uid]=1;state.queue.push({uid:state.uid++,singer:it.singer,title:it.title,id:it.id||null})});
     if(got.length){renderAll();roomPost({action:'ack',uids:got}).catch(function(){})}
   }).catch(function(e){roomStatus(false,e.message==='storage'?'Phone joining needs the free Cloudflare storage linked (see setup)':'Phone joining works once the site is online with its setup files')});

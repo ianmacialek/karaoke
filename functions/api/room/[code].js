@@ -20,6 +20,10 @@ export async function onRequest({ request, env, params }) {
     const item = { uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), singer: clean(body.singer, 40) || 'Guest', title: clean(body.title, 120) || 'Song', id: /^[A-Za-z0-9_-]{11}$/.test(body.id || '') ? body.id : null };
     room.inbox.push(item); await save(room); return json({ ok: true, uid: item.uid });
   }
+  if (body.action === 'cheer') {
+    room.cheer = { n: ((room.cheer && room.cheer.n) || 0) + 1, from: clean(body.singer, 40) || 'Someone' };
+    await save(room); return json({ ok: true });
+  }
   if (body.action === 'ack') {
     const ids = new Set(body.uids || []); room.inbox = room.inbox.filter((i) => !ids.has(i.uid)); await save(room); return json({ ok: true });
   }

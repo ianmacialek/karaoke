@@ -43,6 +43,7 @@ button:disabled{opacity:.6}
   <div class="card">
     <div style="color:var(--muted);font-size:13px">NOW SINGING</div>
     <div class="now" id="now">—</div>
+    <button id="cheer" style="width:100%;margin-top:12px;font-size:22px;min-height:64px;background:linear-gradient(135deg,var(--cyan),#2b7bff);color:#06101c">👏 Cheer!</button>
     <div style="color:var(--muted);font-size:13px;margin-top:12px">UP NEXT</div>
     <div id="queue"><div class="q" style="color:var(--muted)">Nobody yet</div></div>
   </div>
@@ -79,6 +80,11 @@ $('results').addEventListener('click',function(e){
   var v=last[+b.dataset.i];b.disabled=true;b.textContent='…';
   fetch('/api/room/'+room,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'add',singer:name,title:v.title,id:v.id})}).then(function(r){if(!r.ok)throw 0;b.textContent='✓ Added';msg('good','You\'re in the queue! Watch the big screen.');setTimeout(poll,1500)})
   .catch(function(){b.disabled=false;b.textContent='+ Add';msg('bad','Couldn\'t add it. Check your connection and try again.')});
+});
+$('cheer').addEventListener('click',function(){
+  if(!room)return;var b=this;b.disabled=true;b.textContent='👏👏👏';if(navigator.vibrate)navigator.vibrate(60);
+  fetch('/api/room/'+room,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'cheer',singer:$('singer').value.trim()})}).catch(function(){});
+  setTimeout(function(){b.disabled=false;b.textContent='👏 Cheer!'},2500);
 });
 function poll(){
   if(!room)return;
