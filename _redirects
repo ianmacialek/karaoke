@@ -1,0 +1,2 @@
+/j/:room  /join.html?room=:room  302
+/j  /join.html  302

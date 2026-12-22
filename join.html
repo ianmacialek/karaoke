@@ -64,7 +64,10 @@ button:disabled{opacity:.6}
 var $=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var room=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-if(!room){$('roomLbl').textContent='No room code — scan the QR code on the big screen.';}else $('roomLbl').textContent='Room '+room;
+if(!room){var pm=location.pathname.match(/\/j\/([A-Za-z0-9]{4,12})/);if(pm)room=pm[1].toUpperCase()}
+if(!room){$('roomLbl').innerHTML='<div class="row"><input id="roomIn" type="text" placeholder="Room code from the big screen" autocomplete="off" style="text-transform:uppercase"><button id="roomGo">Join</button></div>';
+  $('roomGo').addEventListener('click',function(){var v=$('roomIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length>=4)location.href='/j/'+v})}
+else $('roomLbl').textContent='Room '+room;
 try{$('singer').value=localStorage.getItem('karaoke_me')||''}catch(e){}
 function msg(k,t){$('msg').innerHTML=t?'<div class="msg '+k+'">'+esc(t)+'</div>':''}
 function to(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('timeout'))},ms)})])}

@@ -79,9 +79,10 @@ main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:16px 20px}
 #qr{width:150px;height:150px;background:#fff;border-radius:12px;padding:6px;flex:none}
 #qr svg{width:100%;height:100%;display:block}
 #roomCode{font-size:34px;font-weight:900;letter-spacing:4px;color:var(--gold)}
-#fsJoin{display:none;position:absolute;left:12px;top:12px;z-index:3;background:#000b;border-radius:12px;padding:8px;gap:10px;align-items:center;font-size:15px}
-#stage:fullscreen #fsJoin.on{display:flex}
-#fsQr{width:96px;height:96px;background:#fff;border-radius:8px;padding:4px}#fsQr svg{width:100%;height:100%;display:block}
+#fsJoin{display:none;position:absolute;right:12px;top:70px;z-index:3;background:#000b;border-radius:12px;padding:8px;gap:10px;align-items:center;font-size:15px}
+#stage:fullscreen #fsJoin.on.vis{display:flex}
+#fsJoin{transition:opacity .6s}
+#fsQr{width:80px;height:80px;background:#fff;border-radius:8px;padding:4px}#fsQr svg{width:100%;height:100%;display:block}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#777;margin-right:6px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
 body.t-xmas{--bg:#06140c;--panel:#0d2416;--panel2:#173a24;--muted:#a9d3b5;--pink:#e63946;--cyan:#f1faee;--gold:#ffd166;background:radial-gradient(circle at 20% 0%,#3a0d12,var(--bg) 60%)}
 body.t-retro{--bg:#140a1e;--panel:#25103a;--panel2:#3b1a5a;--muted:#f6b6ff;--pink:#ff6ec7;--cyan:#ffb347;--gold:#00f0ff;background:linear-gradient(180deg,#2b0a3d,#140a1e 50%,#3d0a2a)}
@@ -98,6 +99,9 @@ body.t-xmas .btn-cyan,body.t-lounge .btn-cyan{color:#111}
 .floatEmo{position:absolute;bottom:10%;font-size:46px;z-index:6;pointer-events:none;animation:floatUp 3s ease-out forwards}
 @keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-40px) scale(1.1)}100%{transform:translateY(-60vh) scale(1);opacity:0}}
 #spinShow{font-size:26px;font-weight:900;color:var(--gold);text-align:center;min-height:0}
+#endScreen{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:var(--bg);padding:20px}
+#endScreen.show{display:flex}
+#endScreen .big{font-size:44px;font-weight:900;color:var(--gold)}
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:5;background:#000c;border:2px solid var(--cyan);color:var(--text);padding:12px 22px;border-radius:999px;font-size:24px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
 @media(max-width:1000px){
@@ -142,6 +146,7 @@ td.s{color:var(--gold);white-space:nowrap}
         <div class="slot idle" id="slotB"><div id="playerB"></div></div>
         <button id="vidFs" title="Full-screen video">⛶ Full-screen video</button>
         <div id="toast"></div>
+        <div id="endScreen"><div style="font-size:60px">🎉</div><div class="big" id="endWho"></div><div class="note" style="font-size:22px" id="endNext"></div><div class="row" style="justify-content:center"><button id="endGo" class="btn-pink" style="font-size:22px">▶ Next singer</button><button id="endClap" class="btn-cyan">👏 Applause</button></div><div class="note" id="endAuto"></div></div>
         <div id="hype"><span id="hypeLbl">🔥 Hype</span><div id="hypeFill"></div></div>
         <div id="fsJoin"><div id="fsQr"></div><div>Add your song!<br><b id="fsCode" style="font-size:24px;color:var(--gold);letter-spacing:3px"></b></div></div>
         <div id="fsBar"><button id="fsClap" class="btn-cyan">👏 Applause</button><button id="fsNext" class="btn-pink">▶ Next singer</button></div>
@@ -220,6 +225,9 @@ td.s{color:var(--gold);white-space:nowrap}
       <label class="toggle"><span>Load next song early (ads play in the background)</span><input type="checkbox" id="optPreload" checked></label>
       <label class="toggle"><span>Stage intro with 3-2-1 countdown before each song</span><input type="checkbox" id="optCountdown" checked></label>
       <label class="toggle"><span>Fair turns (nobody sings twice before everyone has had a turn)</span><input type="checkbox" id="optFair" checked></label>
+      <label class="toggle"><span>Hide YouTube subtitles (most karaoke videos already show lyrics)</span><input type="checkbox" id="optCC" checked></label>
+      <label class="toggle"><span>QR code in full screen</span><select id="optQr" style="min-height:48px;border-radius:12px;background:#0f0822;color:var(--text);border:2px solid var(--panel2);padding:0 10px;font:inherit"><option value="start">First 20 seconds of each song</option><option value="always">Always</option><option value="off">Never</option></select></label>
+      <label class="toggle"><span>Start the next singer automatically 15 seconds after a song ends</span><input type="checkbox" id="optAuto"></label>
       <label class="toggle"><span>Theme</span><select id="optTheme" style="min-height:48px;border-radius:12px;background:#0f0822;color:var(--text);border:2px solid var(--panel2);padding:0 10px;font:inherit"><option value="">Neon</option><option value="t-xmas">Christmas</option><option value="t-retro">80s Retro</option><option value="t-lounge">Lounge</option></select></label>
     </div>
   </div>
@@ -269,11 +277,11 @@ function sGet(k){try{return localStorage.getItem(k)}catch(e){storageOK=false;ret
 function sSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){storageOK=false;return false}}
 function sDel(k){try{localStorage.removeItem(k)}catch(e){storageOK=false}}
 
-var state={key:sGet(KEY_NAME)||'',queue:[],current:null,scores:[],preload:true,countdown:true,fair:true,theme:'',uid:1,rating:0,hype:0};
-try{var o=JSON.parse(sGet(OPT_NAME)||'{}');if(o.preload===false)state.preload=false;if(o.countdown===false)state.countdown=false;if(o.fair===false)state.fair=false;if(o.theme)state.theme=o.theme}catch(e){}
-$('optPreload').checked=state.preload;$('optCountdown').checked=state.countdown;$('optFair').checked=state.fair;$('optTheme').value=state.theme;if(state.theme)document.body.className=state.theme;
+var state={key:sGet(KEY_NAME)||'',queue:[],current:null,scores:[],preload:true,countdown:true,fair:true,theme:'',noCC:true,fsQr:'start',autoNext:false,uid:1,rating:0,hype:0};
+try{var o=JSON.parse(sGet(OPT_NAME)||'{}');if(o.preload===false)state.preload=false;if(o.countdown===false)state.countdown=false;if(o.fair===false)state.fair=false;if(o.theme)state.theme=o.theme;if(o.noCC===false)state.noCC=false;if(o.fsQr)state.fsQr=o.fsQr;if(o.autoNext)state.autoNext=true}catch(e){}
+$('optPreload').checked=state.preload;$('optCountdown').checked=state.countdown;$('optFair').checked=state.fair;$('optTheme').value=state.theme;$('optCC').checked=state.noCC;$('optQr').value=state.fsQr;$('optAuto').checked=state.autoNext;if(state.theme)document.body.className=state.theme;
 $('keyInput').value=state.key;
-function saveOpts(){sSet(OPT_NAME,JSON.stringify({preload:state.preload,countdown:state.countdown,fair:state.fair,theme:state.theme}))}
+function saveOpts(){sSet(OPT_NAME,JSON.stringify({preload:state.preload,countdown:state.countdown,fair:state.fair,theme:state.theme,noCC:state.noCC,fsQr:state.fsQr,autoNext:state.autoNext}))}
 function updateChip(){var c=$('searchChip');c.style.display='none';c.textContent=''}
 updateChip();
 
@@ -306,6 +314,9 @@ $('testKey').addEventListener('click',function(){
 });
 $('optPreload').addEventListener('change',function(){state.preload=this.checked;saveOpts();refreshPreload()});
 $('optCountdown').addEventListener('change',function(){state.countdown=this.checked;saveOpts()});
+$('optCC').addEventListener('change',function(){state.noCC=this.checked;saveOpts();var p=slots[mainKey].player;if(p){if(state.noCC)noCaptions(p);else try{p.loadModule('captions')}catch(e){}}});
+$('optAuto').addEventListener('change',function(){state.autoNext=this.checked;saveOpts()});
+$('optQr').addEventListener('change',function(){state.fsQr=this.value;saveOpts();flashQR()});
 $('optFair').addEventListener('change',function(){state.fair=this.checked;saveOpts()});
 $('optTheme').addEventListener('change',function(){state.theme=this.value;document.body.className=this.value;saveOpts()});
 function explainErr(e){
@@ -414,9 +425,9 @@ function resetSlot(k){var s=slots[k];if(s.player){try{s.player.destroy()}catch(e
 function makePlayer(k,vid,asPreload,onReady){
   resetSlot(k);var s=slots[k];s.vid=vid;s.el.className='slot '+(asPreload?'preload':'');
   whenYT(function(){
-    s.player=new YT.Player(s.holder,{videoId:vid,playerVars:{autoplay:1,mute:asPreload?1:0,playsinline:1,rel:0,modestbranding:1},
+    s.player=new YT.Player(s.holder,{videoId:vid,playerVars:{autoplay:1,mute:asPreload?1:0,playsinline:1,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3},
       events:{onReady:function(ev){try{var f=ev.target.getIframe();f.setAttribute('allowfullscreen','');f.setAttribute('allow','autoplay; encrypted-media; fullscreen; picture-in-picture')}catch(e){}if(asPreload){ev.target.mute();ev.target.playVideo()}if(onReady)onReady(ev.target)},
-        onStateChange:function(ev){if(s.el.classList.contains('preload')&&ev.data===1&&!s.ready){s.ready=true;ev.target.pauseVideo();ev.target.seekTo(0,true);setPre('Next song: ready ✓',true)}}}});
+        onStateChange:function(ev){if(ev.data===1||ev.data===3)noCaptions(ev.target);if(ev.data===0&&!s.el.classList.contains('preload')&&!s.el.classList.contains('idle'))songEnded();if(ev.data===1&&!s.el.classList.contains('preload'))hideEnd();if(s.el.classList.contains('preload')&&ev.data===1&&!s.ready){s.ready=true;ev.target.pauseVideo();ev.target.seekTo(0,true);setPre('Next song: ready ✓',true)}}}});
   });
 }
 function setPre(t,ok){var p=$('preStatus');p.textContent=t;p.className=ok?'ready':''}
@@ -429,6 +440,23 @@ function refreshPreload(){
   setPre('Next song: preloading…');makePlayer(k,n.id,true);
 }
 
+/* ---------- end of song: cover YouTube's suggested videos ---------- */
+var autoT=null;
+function hideEnd(){$('endScreen').classList.remove('show');clearInterval(autoT);autoT=null}
+function songEnded(){
+  var c=state.current||{},n=state.queue[0];$('endWho').textContent='Great job, '+(c.singer||'superstar')+'!';
+  $('endNext').textContent=n?'Up next: '+n.singer+' — '+n.title:'That was the last song in the queue.';
+  $('endScreen').classList.add('show');clap();confetti();
+  clearInterval(autoT);$('endAuto').textContent='';
+  if(state.autoNext&&n){var t=15;$('endAuto').textContent='Next singer starts in '+t+'s';autoT=setInterval(function(){t--;if(t<=0){hideEnd();$('nextBtn').click()}else $('endAuto').textContent='Next singer starts in '+t+'s'},1000)}
+}
+$('endGo').addEventListener('click',function(){hideEnd();$('nextBtn').click()});
+$('endClap').addEventListener('click',function(){clap();confetti();addHype(8)});
+/* ---------- captions off ---------- */
+function noCaptions(p){if(!state.noCC)return;try{p.unloadModule('captions');p.unloadModule('cc');p.setOption('captions','track',{})}catch(e){}}
+/* ---------- full-screen QR: show briefly at the start of each song ---------- */
+var qrT=null;
+function flashQR(){var j=$('fsJoin');if(state.fsQr==='off'){j.classList.remove('vis');return}j.classList.add('vis');clearTimeout(qrT);if(state.fsQr!=='always')qrT=setTimeout(function(){j.classList.remove('vis')},20000)}
 /* ---------- next singer ---------- */
 function stageMsg(html){var m=$('stageMsg');m.style.display=html?'flex':'none';m.innerHTML=html||''}
 function countdown(cb){
@@ -441,7 +469,7 @@ function countdown(cb){
 }
 $('nextBtn').addEventListener('click',function(){
   if(state.current){state.scores.push({singer:state.current.singer,title:state.current.title,r:state.rating});renderScores()}
-  state.rating=0;paintStars();setHype(0);
+  state.rating=0;paintStars();setHype(0);flashQR();hideEnd();
   var n=state.queue.shift();state.current=n||null;
   var old=mainKey;
   if(!n){resetSlot(old);resetSlot(preKey());stageMsg('That\'s everyone! Add more singers to keep the party going.');renderAll();return}
@@ -466,7 +494,7 @@ $('fsNext').addEventListener('click',function(){$('nextBtn').click()});
 $('fsClap').addEventListener('click',function(){clap();confetti();addHype(8)});
 function stageFs(){var st=$('stage');if(document.fullscreenElement===st)return;var go=function(){(st.requestFullscreen||st.webkitRequestFullscreen||function(){}).call(st)};if(document.fullscreenElement){document.exitFullscreen().then(go).catch(go)}else go()}
 $('vidFs').addEventListener('click',function(){if(document.fullscreenElement===$('stage')){wantVidFs=false;document.exitFullscreen()}else{wantVidFs=true;stageFs()}});
-document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)wantVidFs=false;var inSt=document.fullscreenElement===$('stage');$('vidFs').textContent=inSt?'✕ Exit full screen':'⛶ Full-screen video';(inSt?$('stage'):document.body).appendChild($('confetti'))});
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)wantVidFs=false;var inSt=document.fullscreenElement===$('stage');if(inSt)flashQR();$('vidFs').textContent=inSt?'✕ Exit full screen':'⛶ Full-screen video';(inSt?$('stage'):document.body).appendChild($('confetti'))});
 $('fsBtn').addEventListener('click',function(){var d=document;if(!d.fullscreenElement){(d.documentElement.requestFullscreen||function(){}).call(d.documentElement)}else d.exitFullscreen()});
 
 /* ---------- applause + confetti ---------- */
@@ -527,7 +555,7 @@ var ROOM_KEY='karaoke_room',room=sGet(ROOM_KEY),seen={},lastPub='',pubT=null,roo
 function newCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c='';for(var i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function drawQR(el,text,cell){try{var q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(cell,0)}catch(e){el.innerHTML='<div style="color:#000;font-size:12px;padding:6px">QR unavailable — use the link</div>'}}
 function setRoom(c){room=c;sSet(ROOM_KEY,c);seen={};lastPub='';
-  var url=location.origin+'/join.html?room='+c;$('joinUrl').textContent=location.host+'/join.html';$('roomCode').textContent=c;$('fsCode').textContent=c;
+  var url=location.origin+'/j/'+c;$('joinUrl').textContent=location.host+'/j/'+c;$('roomCode').textContent=c;$('fsCode').textContent=c;
   drawQR($('qr'),url,4);drawQR($('fsQr'),url,3);publishRoom(true)}
 function roomStatus(ok,t){roomOK=ok;$('roomStatus').innerHTML='<span class="dot '+(ok?'ok':'bad')+'"></span>'+esc(t);$('fsJoin').classList.toggle('on',ok)}
 $('newRoom').addEventListener('click',function(){if(confirm('Make a new room code? Phones will need to scan the new QR code.'))setRoom(newCode())});
